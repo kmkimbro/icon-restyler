@@ -1,4 +1,6 @@
-// Adds Radix Icons (https://www.radix-ui.com/icons) to icons.json, as the first library.
+// Adds the whole Radix Icons set (https://www.radix-ui.com/icons) to icons.json, as the first library.
+// The 32 icons that match the app's shared concepts (home, heart…) use those keys, so Compare works across libraries.
+// Every other Radix icon is added under its own name (arrow-bottom-left…). A "…Filled" icon becomes the fill style of its outline twin.
 // Usage: npm install --no-save @radix-ui/react-icons react react-dom && node build-radix.mjs icons.json
 import fs from "fs";
 import { createRequire } from "module";
@@ -25,12 +27,23 @@ const norm = (name) => {
   return [vb, body];
 };
 
-const radix = {};
+const entries = {};
+const taken = new Set(Object.values(MAP).flat());
 for (const [concept, names] of Object.entries(MAP)) {
   const [outline, fill] = [].concat(names);
-  radix[concept] = { outline: norm(outline) };
-  if (fill) radix[concept].fill = norm(fill);
+  entries[concept] = { outline: norm(outline) };
+  if (fill) entries[concept].fill = norm(fill);
 }
+const all = Object.keys(Icons).filter((n) => n.endsWith("Icon") && !taken.has(n));
+for (const n of all) {
+  if (/FilledIcon$/.test(n) && all.includes(n.replace(/FilledIcon$/, "Icon"))) continue;
+  const key = n.replace(/Icon$/, "").replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
+  entries[key] = { outline: norm(n) };
+  const filled = n.replace(/Icon$/, "FilledIcon");
+  if (Icons[filled]) entries[key].fill = norm(filled);
+}
+// Alphabetical, like the Radix Icons site.
+const radix = Object.fromEntries(Object.entries(entries).sort(([a], [b]) => a.localeCompare(b)));
 const file = process.argv[2] || "icons.json";
 const data = JSON.parse(fs.readFileSync(file, "utf8"));
 delete data.radix;

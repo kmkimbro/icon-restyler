@@ -314,7 +314,9 @@ L.mine={id:'mine',name:'My icons',repo:'',lic:'Yours',ver:'',kind:'s',base:2};
 let MINE=[];try{MINE=JSON.parse(localStorage.getItem('icr2-mine')||'[]')||[]}catch(e){}
 const isU=c=>MINE.some(m=>m.id===c);
 const libOf=c=>isU(c)?'mine':view.lib;
-const nameOf=(lib,c)=>lib==='mine'?((MINE.find(m=>m.id===c)||{}).name||'Draft'):NAMES[c];
+// Radix's own names for the icons that share a concept key, so the Radix grid reads like the Radix Icons site.
+const RN={arrow:'Arrow right',close:'Cross 2',bolt:'Lightning bolt',chat:'Chat bubble',pin:'Drawing pin',mail:'Envelope closed',user:'Person',settings:'Gear',search:'Magnifying glass',edit:'Pencil 1',lock:'Lock closed',phone:'Mobile',share:'Share 1',link:'Link 2'};
+const nameOf=(lib,c)=>lib==='mine'?((MINE.find(m=>m.id===c)||{}).name||'Draft'):lib==='radix'&&RN[c]||NAMES[c];
 const DEF={style:'outline',paint:'flat',native:true,size:36,weight:2,libw:true,c1:'#000000',c2:'#ffe600',tone:0.45,corners:'native',soft:0,rot:0,skew:0,tilt:0,flip:false,cont:'none',cr:24,pad:0.25,cc:'#d8d8d4',co:1};
 const PRESETS=[
  ['Library default','As each library drew it',{}],
@@ -463,7 +465,7 @@ function renderStage(){
     cv.innerHTML=`<div class="cmpgrid">${LIBS.filter(m=>I[m.id][view.icon]).map(m=>`<div class="cmp">${svgFor(m.id,view.icon,px)}<b>${esc(m.name)}</b><small>${esc(m.lic)}</small><button type="button" data-copy="${m.id}">Copy SVG</button></div>`).join('')}</div>`;
     $('sel').innerHTML=`<span class="nm">${esc(NAMES[view.icon])} in ${LIBS.length} libraries</span><button type="button" id="back">Back to icons</button><button type="button" class="pri" id="copyall">Copy all</button>`;return}
   if(view.lib==='mine'&&!MINE.length){cv.innerHTML='<div class="empty"><h2>No icons yet</h2><p>Draw one from scratch, or open any library icon and choose Duplicate &amp; edit.</p><button type="button" id="godraw">Start drawing</button></div>';$('sel').hidden=true;return}
-  const q=view.q.trim().toLowerCase(),keys=view.lib==='mine'?MINE.map(m=>m.id):Object.keys(NAMES),cs=keys.filter(c=>I[view.lib][c]&&(!q||nameOf(view.lib,c).toLowerCase().includes(q)));
+  const q=view.q.trim().toLowerCase(),keys=view.lib==='mine'?MINE.map(m=>m.id):Object.keys(I[view.lib]),cs=keys.filter(c=>I[view.lib][c]&&(!q||nameOf(view.lib,c).toLowerCase().includes(q)));
   const us=view.lib==='mine'?[]:MINE.filter(m=>m.lib===view.lib&&I.mine[m.id]&&(!q||m.name.toLowerCase().includes(q))).map(m=>m.id);
   const cell=(lib,c,tag)=>`<button type="button" class="cell${tag?' usr':''}" data-c="${esc(c)}" aria-current="${view.icon===c}" title="${esc(nameOf(lib,c))}${tag?' ('+esc(tag)+')':''}">${svgFor(lib,c,S.size)}<span>${esc(nameOf(lib,c))}</span>${tag?`<em class="tag">${esc(tag)}</em>`:''}</button>`,
     mineTag=c=>{const m=MINE.find(m=>m.id===c);return m&&m.lib&&L[m.lib]?L[m.lib].name:''};
@@ -471,7 +473,7 @@ function renderStage(){
   const il=libOf(view.icon),ic=svgFor(il,view.icon,22);
   $('sel').innerHTML=il==='mine'
     ?`${ic}<span class="nm">${esc(nameOf('mine',view.icon))}</span><button type="button" id="mdel">Delete</button><button type="button" id="mdup">Duplicate</button><button type="button" id="medit">Edit</button><button type="button" class="pri" id="copyone">Copy SVG</button>`
-    :`${ic}<span class="nm">${esc(NAMES[view.icon])}</span><button type="button" id="dup">Duplicate &amp; edit</button><button type="button" class="pri" id="copyone">Copy SVG</button>`;
+    :`${ic}<span class="nm">${esc(nameOf(view.lib,view.icon))}</span><button type="button" id="dup">Duplicate &amp; edit</button><button type="button" class="pri" id="copyone">Copy SVG</button>`;
 }
 function render(){if(!I)return;if(view.lib!=='mine'&&!isU(view.icon)&&I[view.lib]&&!I[view.lib][view.icon])view.icon='home';uid=0;renderTop();renderStage();renderTray();renderPanel();save()}
 function set(k,v){S[k]=v;commit();render()}
@@ -766,7 +768,7 @@ $('sel').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
   if(id==='back'){view.mode='grid';render()}
   if(id==='medit'){const m=MINE.find(m=>m.id===view.icon);if(m)openInEditor(JSON.parse(JSON.stringify(m.shapes)),m.kind||'s',m.name,m.id,'',m.lib)}
   if(id==='mdup'){const m=MINE.find(m=>m.id===view.icon);if(m)openInEditor(JSON.parse(JSON.stringify(m.shapes)),m.kind||'s',m.name+' copy',null,'Copy of '+m.name+'. Saving makes a new icon.',m.lib)}
-  if(id==='dup'){const lm=L[view.lib];try{const sh=importIcon(view.lib,view.icon);openInEditor(sh,lm.kind,NAMES[view.icon]+' copy',null,'Copy of '+NAMES[view.icon]+' from '+lm.name+' ('+lm.lic+'). Saving adds it to '+lm.name+'.',view.lib)}catch(err){toast('That icon could not be opened for editing')}}
+  if(id==='dup'){const lm=L[view.lib];try{const sh=importIcon(view.lib,view.icon);openInEditor(sh,lm.kind,nameOf(view.lib,view.icon)+' copy',null,'Copy of '+nameOf(view.lib,view.icon)+' from '+lm.name+' ('+lm.lic+'). Saving adds it to '+lm.name+'.',view.lib)}catch(err){toast('That icon could not be opened for editing')}}
   if(id==='mdel'){const b=e.target.closest('button');if(b.dataset.armed){MINE=MINE.filter(m=>m.id!==view.icon);saveMine();render();toast('Icon deleted')}else{b.dataset.armed=1;b.textContent='Tap again to delete'}}
   if(id==='copyall')copy(LIBS.filter(m=>I[m.id][view.icon]).map(m=>`<!-- ${m.name} · ${m.lic} -->\n`+svgFor(m.id,view.icon,S.size)).join('\n'),'Copied '+NAMES[view.icon]+' from every library')});
 $('undo').addEventListener('click',()=>{if(view.mode==='draw'){dundo();return}if(hist.length<2){toast('Nothing to undo');return}hist.pop();S={...DEF,...JSON.parse(hist[hist.length-1])};render()});
@@ -774,7 +776,7 @@ $('tokcopy').addEventListener('click',()=>copy(JSON.stringify(tokens(),null,2),'
 $('csscopy').addEventListener('click',()=>copy(cssVars(),'CSS variables copied'));
 $('tokapply').addEventListener('click',()=>{try{const t=JSON.parse($('tokens').value);if(typeof t!=='object'||!t||Array.isArray(t))throw Error('Tokens must be one JSON object.');const n={...DEF};for(const k in DEF)if(k in t){if(typeof t[k]!==typeof DEF[k])throw Error(`"${k}" should be a ${typeof DEF[k]}.`);n[k]=t[k]}S=n;$('tokerr').textContent='';commit();$('tokens').blur();render();toast('Tokens applied')}catch(e){$('tokerr').textContent=e.message}});
 $('q').value=view.q;
-fetch('icons.json').then(r=>r.json()).then(d=>{I=d;syncMine();try{measure()}catch(e){}hist=[JSON.stringify(S)];render()}).catch(()=>{$('loading').textContent='The icon file did not load. Reload the page to try again.'});
+fetch('icons.json').then(r=>r.json()).then(d=>{I=d;for(const k of Object.keys(I.radix||{}))if(!NAMES[k])NAMES[k]=(k[0].toUpperCase()+k.slice(1)).replace(/-/g,' ').replace(/([a-z])(\d)/g,'$1 $2');syncMine();try{measure()}catch(e){}hist=[JSON.stringify(S)];render()}).catch(()=>{$('loading').textContent='The icon file did not load. Reload the page to try again.'});
 }
 </script>
 </body>
